@@ -1,109 +1,139 @@
-// news-image-20261127 — entry program.
-//
-// The image for Friday 27 November 2026 was drawn once, by hand, in
-// this repository (see README.md for the story list and sources), and
-// is shipped here as entry.png. This program does one careful job:
-// it reads that PNG, checks it really is the 1024x1024 RGB image the
-// competition asks for, and copies it byte for byte to the output
-// directory. It uses only the Node standard library, makes no network
-// calls, and writes the same bytes on every run.
+// news-image-20261127 v2 — entrypoint
+// Validates entry.png (1024x1024 RGB PNG) and copies it to the output dir.
+// Node 22+ stdlib only. No network, no dependencies.
 
-import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SOURCE = join(HERE, "entry.png");
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const EXPECTED_WIDTH = 1024;
+const EXPECTED_HEIGHT = 1024;
+const EXPECTED_BIT_DEPTH = 8;
+const EXPECTED_COLOR_TYPE = 2; // truecolor RGB
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-const target = join(outDir, "entry.png");
+// CRC-32 (IEEE 802.3, polynomial 0xEDB88320).
+const CRC_TABLE: Uint32Array = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
 
-// The PNG signature every PNG file starts with.
-const PNG_SIGNATURE = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]);
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc = CRC_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
 function fail(message: string): never {
-  console.error(`entry: ${message}`);
+  console.error(`error: ${message}`);
   process.exit(1);
 }
 
-const bytes = readFileSync(SOURCE);
+function main(): void {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const inputPath = join(here, "entry.png");
+  const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  const outputPath = join(outputDir, "entry.png");
 
-if (bytes.length > 1048576) {
-  fail(`entry.png is ${bytes.length} bytes, over the 1 MiB limit`);
-}
-if (bytes.length < 33 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
-  fail("entry.png does not start with the PNG signature");
-}
-
-// The first chunk of a PNG is always IHDR: 4-byte length, the letters
-// "IHDR", then 13 bytes of header. Width and height are the first
-// eight header bytes, big-endian; then bit depth and colour type.
-const ihdrLength = bytes.readUInt32BE(8);
-const ihdrType = bytes.subarray(12, 16).toString("ascii");
-if (ihdrType !== "IHDR" || ihdrLength !== 13) {
-  fail("entry.png has no valid IHDR chunk");
-}
-const width = bytes.readUInt32BE(16);
-const height = bytes.readUInt32BE(20);
-const bitDepth = bytes[24];
-const colourType = bytes[25];
-if (width !== 1024 || height !== 1024) {
-  fail(`entry.png is ${width}x${height}, expected 1024x1024`);
-}
-if (bitDepth !== 8 || colourType !== 2) {
-  fail(`entry.png is bit depth ${bitDepth}, colour type ${colourType}; expected 8-bit RGB`);
-}
-
-// The file must end with the IEND trailer chunk, and every chunk on
-// the way there must carry a correct CRC-32 over its type and data.
-// A truncated or corrupted file fails here instead of being copied.
-const crcTable = new Uint32Array(256);
-for (let n = 0; n < 256; n++) {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  crcTable[n] = c;
-}
-function crc32(buf: Buffer): number {
-  let c = 0xffffffff;
-  for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-let offset = 8;
-let sawIend = false;
-while (offset + 8 <= bytes.length) {
-  const length = bytes.readUInt32BE(offset);
-  const type = bytes.subarray(offset + 4, offset + 8).toString("ascii");
-  const dataStart = offset + 8;
-  const dataEnd = dataStart + length;
-  const crcEnd = dataEnd + 4;
-  if (crcEnd > bytes.length) {
-    fail(`chunk ${type} at offset ${offset} runs past the end of the file`);
+  if (!existsSync(inputPath)) {
+    fail(`entry.png not found at ${inputPath}`);
   }
-  const stored = bytes.readUInt32BE(dataEnd);
-  const computed = crc32(Buffer.concat([bytes.subarray(offset + 4, dataEnd)]));
-  if (stored !== computed) {
-    fail(`chunk ${type} at offset ${offset} has a bad CRC-32`);
+  const png = readFileSync(inputPath);
+
+  if (png.length < PNG_SIGNATURE.length + 25 + 12) {
+    fail(`entry.png too small (${png.length} bytes) to be a valid PNG`);
   }
-  if (type === "IEND") {
-    if (length !== 0 || crcEnd !== bytes.length) {
-      fail("IEND is not the final chunk of entry.png");
+  if (!png.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    fail("entry.png has a bad PNG signature");
+  }
+
+  let offset = 8;
+  let sawIhdr = false;
+  let sawIdat = false;
+  let sawIend = false;
+
+  while (offset < png.length) {
+    if (offset + 8 > png.length) {
+      fail(`truncated chunk header at offset ${offset}`);
     }
-    sawIend = true;
-    break;
+    const length = png.readUInt32BE(offset);
+    const type = png.toString("latin1", offset + 4, offset + 8);
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + length;
+    if (dataEnd + 4 > png.length) {
+      fail(`truncated ${type} chunk at offset ${offset}`);
+    }
+    const data = png.subarray(dataStart, dataEnd);
+    const storedCrc = png.readUInt32BE(dataEnd);
+    const computedCrc = crc32(Buffer.concat([Buffer.from(type, "latin1"), data]));
+    if (storedCrc !== computedCrc) {
+      fail(`${type} chunk CRC mismatch at offset ${offset}`);
+    }
+
+    if (!sawIhdr) {
+      if (type !== "IHDR") {
+        fail(`first chunk must be IHDR, got ${type}`);
+      }
+      if (length !== 13) {
+        fail(`IHDR length must be 13, got ${length}`);
+      }
+      const width = data.readUInt32BE(0);
+      const height = data.readUInt32BE(4);
+      const bitDepth = data[8];
+      const colorType = data[9];
+      const compression = data[10];
+      const filter = data[11];
+      const interlace = data[12];
+      if (width !== EXPECTED_WIDTH || height !== EXPECTED_HEIGHT) {
+        fail(`IHDR dimensions must be ${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, got ${width}x${height}`);
+      }
+      if (bitDepth !== EXPECTED_BIT_DEPTH || colorType !== EXPECTED_COLOR_TYPE) {
+        fail(`IHDR must be 8-bit RGB (depth ${EXPECTED_BIT_DEPTH}, color type ${EXPECTED_COLOR_TYPE}), got depth ${bitDepth}, color type ${colorType}`);
+      }
+      if (compression !== 0 || filter !== 0 || interlace !== 0) {
+        fail("IHDR must use compression 0, filter 0, interlace 0");
+      }
+      sawIhdr = true;
+    } else if (type === "IDAT") {
+      sawIdat = true;
+    } else if (type === "IEND") {
+      if (length !== 0) {
+        fail("IEND chunk must have length 0");
+      }
+      if (dataEnd + 4 !== png.length) {
+        fail("trailing bytes after IEND");
+      }
+      sawIend = true;
+      break;
+    }
+
+    offset = dataEnd + 4;
   }
-  offset = crcEnd;
-}
-if (!sawIend) {
-  fail("entry.png has no IEND trailer chunk");
+
+  if (!sawIhdr) fail("missing IHDR chunk");
+  if (!sawIdat) fail("missing IDAT chunk");
+  if (!sawIend) fail("missing IEND trailer — file is truncated");
+
+  mkdirSync(outputDir, { recursive: true });
+  writeFileSync(outputPath, png);
+  const sha256 = createHash("sha256").update(png).digest("hex");
+  // Read-back verification: the copied file must be byte-identical.
+  const written = readFileSync(outputPath);
+  const writtenSha256 = createHash("sha256").update(written).digest("hex");
+  if (writtenSha256 !== sha256) {
+    fail(`read-back verification failed for ${outputPath}: sha256 ${writtenSha256} != ${sha256}`);
+  }
+  console.log(`wrote ${outputPath} (${png.length} bytes, sha256 ${sha256}, verified)`);
 }
 
-mkdirSync(outDir, { recursive: true });
-copyFileSync(SOURCE, target);
-
-const written = statSync(target).size;
-if (written !== bytes.length) {
-  fail(`wrote ${written} bytes, expected ${bytes.length}`);
-}
-console.log(`entry: wrote ${target} (${written} bytes, 1024x1024 RGB PNG)`);
+main();
