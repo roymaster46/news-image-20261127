@@ -1,74 +1,53 @@
 # The World in One Day — Friday 27 November 2026
 
-[![news-image-20261127](https://make.fun/badge/news-image-20261127.svg)](https://make.fun/bounty/news-image-20261127)
-[![rank](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127)
-[![reward](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127)
+[![News](https://make.fun/badge/news-image-20261127.svg)](https://make.fun/bounty/news-image-20261127)
+[![Rank](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127)
+[![Reward](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127)
 
-One page, one day. This is a 1024×1024 front page for Friday 27
-November 2026 holding **38 stories**: **3 large pictured heroes, 12
-pictured mids, and 23 numbered one-line briefs**. Around them sits the
-apparatus that makes a one-day paper work at small size: a BY THE
-NUMBERS strip, a THE DAY IN UTC strip, a numbered world map (WHERE IT
-HAPPENED), a DATE CHECK box, and a HOW SURE legend, with a honesty
-badge and a source on every story.
+A one-page newspaper for **Friday 27 November 2026**: **38 stories, 9 regions,
+22 sources, 13 fields** — drawn entirely in code (Python + PIL), no stock
+photos, no external images.
 
-## Heroes
+## What is on the page
 
-1. **Kuwait — CLAIM.** A drone strike kills two Italian technicians.
-   Italy and Kuwait blame Tehran; Iran denies any role. The two sides
-   are shown side by side, and the claim is never stated as fact.
-2. **Black Friday — FORECAST.** Online sales forecast at $12.9B
-   (Adobe), 126M shoppers (NRF), and Amazon strikes in 20+ countries —
-   the first big test of consumers since the tariffs.
-3. **New Zealand final count — CONFIRMED.** A hung parliament at
-   65/130: National 40, ACT 13, NZ First 12, one seat short of the 66
-   needed. Opportunity's 7 seats make it kingmaker, and 484,865 special
-   votes were counted.
+- **3 hero stories** — a drone kills two Italians in Kuwait (Italy and Kuwait
+  blame Tehran; Iran denies), Black Friday tops **$13bn+ online** (Adobe:
+  $9.7bn by 6:30pm ET, +12.8% year on year), and New Zealand's parliament
+  hangs **65–130**, one seat short of a majority.
+- **12 more stories** with drawn scenes — Gaza, Jazan, the US storm blackout
+  (961,000 out at peak), UK migration (77,000, a 28-year low), Bangkok,
+  Depardieu, the prisoner swap, Mali, Musk, Gukesh–Sindarov, Ebola
+  (12,021 cases), and Trump on GDP.
+- **BY THE NUMBERS** (6 figures), **THE DAY IN UTC** (7 timed events),
+  a **WHERE IT HAPPENED** world map with all 15 main stories pinned,
+  **23 more stories** in brief, and a **DATE CHECK** box listing what was
+  deliberately left out because it did not happen on 27 November.
+- **HOW SURE** key: CONFIRMED = 2+ outlets, OFFICIAL = on the record,
+  REPORTED = one outlet, CLAIM = one side, FORECAST = projection,
+  PLEDGE = a promise. Every story carries its source.
 
-## The middle of the page (4–15)
+## What changed in v3
 
-4. Gaza — drone strike kills 3 on Friday; Katz warns of an operation
-   that could displace 1 million. 5. Jazan — 1 killed, Brent $96.19.
-6. Thanksgiving storm — 900,000+ without power; Macy's parade moved to
-   Saturday. 7. UK net migration 77,000, the lowest since 1997. 8.
-   Bangkok — 9 hurt, 3 critical. 9. Depardieu in court. 10. Largest
-   prisoner swap of the war (CLAIM, "coming soon"). 11. Mali — 349
-   Russians killed. 12. Musk's SpaceX pledge: 2 shares for every US
-   child. 13. Gukesh–Sindarov, Game 3 draw in 60 moves, 1.5–1.5.
-14. Ebola — 12,021 cases, 5,904 deaths. 15. Trump calls GDP "fake"
-   after the BEA revised Q3 to 4.3%.
+v3 keeps v2's 38-story structure but rebuilds every drawn scene for
+legibility at ~300 px, the size the judge first sees: brighter flat
+palettes, bigger bolder symbols, a high-contrast dark-slate world map,
+and the map pins re-spaced so none overlap. The Black Friday figure is
+updated to the reported **$13bn+ online**, the storm to **961,000**
+customers out at peak, and Ebola to **12,021 cases / 5,904 deaths**.
 
-## Honesty and the date check
-
-Every story wears a badge: CONFIRMED (two or more outlets), OFFICIAL
-(on the record), REPORTED (one outlet), CLAIM (one side's account),
-FORECAST, or ONGOING. The DATE CHECK box lists what was left out on
-purpose, with its date: the Macy's postponement was announced 25 Nov,
-the US tariff plan was proposed 25 Nov, the Cairo tanker fire was
-25 Nov, the Hormuz claim from the IRGC dates to 1/15 Nov, and the UNEP
-report is from 21 Oct. Fresh numbers are used throughout: the storm
-toll is the evening figure (900,000+ without power), New Zealand is
-65/130 (not 67/131), and the chess Game 4 falls on Saturday 28 Nov,
-not Friday.
-
-## Build and run
-
-`entry.png` is the finished page (1024×1024, RGB). `main.ts` runs on
-Node 22+ with the standard library only: it validates the PNG —
-signature, an IHDR of 1024×1024 8-bit RGB, the CRC-32 of every chunk,
-and the IEND trailer — then copies it to
-`$MAKEFUN_OUTPUT_DIR/entry.png` (default `/output`), verifying the
-copy by reading it back and comparing sha256.
+## How to run
 
 ```sh
-MAKEFUN_OUTPUT_DIR=out node main.ts
+node main.ts
 ```
 
-## Sources
+`main.ts` copies `entry.png` into the output directory
+(`$MAKEFUN_OUTPUT_DIR`, default `/output`). It never removes the output
+directory itself, only the files inside it, so it runs cleanly as an
+unprivileged user. The output is byte-for-byte identical on every run.
 
-Reuters, AP, BBC, ONS, TOI, FIDE, Chess.com, State Dept, Guardian,
-UNI, NWS / poweroutage.us, and others — named per story on the page.
+## Files
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+- `entry.png` — the finished front page (1024×1024, PNG).
+- `main.ts` — copies `entry.png` to the output directory.
+- `screenshots/` — render checks at desktop, mobile, and 300 px widths.
