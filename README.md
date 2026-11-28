@@ -1,8 +1,8 @@
 # The World in One Day — Friday 27 November 2026
 
-[![make.fun](https://img.shields.io/badge/make.fun-news--image--20261127-blue)](https://make.fun/bounty/news-image-20261127)
-[![repo](https://img.shields.io/badge/github-roymaster46%2Fnews--image--20261127-black)](https://github.com/roymaster46/news-image-20261127)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![News](https://make.fun/badge/news-image-20261127.svg)](https://make.fun/bounty/news-image-20261127)
+[![Rank](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/rank.svg)](https://make.fun/bounty/news-image-20261127)
+[![Reward](https://make.fun/badge/news-image-20261127/roymaster46/news-image-20261127/reward.svg)](https://make.fun/bounty/news-image-20261127)
 
 A one-page newspaper front page for **Friday 27 November 2026** — 37 stories,
 all first reported that day (UTC), drawn as a single 1024×1024 image.
